@@ -16,8 +16,7 @@ from app.kpxc import (
     Client,
     association_for,
     extract_field,
-    find_entry,
-    entry_title,
+    find_entry_by_uuid,
     hash_for,
     load_hashes,
     socket_path,
@@ -131,21 +130,21 @@ def extract_database(client: Client, browser_config: BrowserConfig, hashes: dict
             return
         raise
     for item in database.items:
-        found = find_entry(entries, entry_title(item.entry))
+        found = find_entry_by_uuid(entries, item.uuid)
         if found is None:
-            logger.error('entry %s not found (or not unique / no URL) in %s', item.entry, database.kdbx)
+            logger.error('entry %s (%s) not found or has no URL in %s', item.name, item.uuid, database.kdbx)
             continue
         uuid, url = found
         entry = next((e for e in client.get_logins(url) if e.uuid == uuid), None)
         if entry is None:
-            logger.error('entry %s (%s) not returned by get-logins', item.entry, url)
+            logger.error('entry %s (%s) not returned by get-logins', item.name, url)
             continue
         value = extract_field(entry, item.field)
         if value is None:
-            logger.error('field %s not found on entry %s', item.field, item.entry)
+            logger.error('field %s not found on entry %s', item.field, item.name)
             continue
         write_secret(item.target, value)
-        logger.info('extracted %s -> %s', item.entry, item.target)
+        logger.info('extracted %s -> %s', item.name, item.target)
 
 
 def run(config: Config, config_path: Path) -> None:

@@ -7,7 +7,8 @@ import tomllib
 
 @dataclass
 class Item:
-    entry: str
+    name: str
+    uuid: str
     field: str
     target: Path
 
@@ -50,7 +51,12 @@ def load_config(path: Path) -> Config:
                 name=raw_database['name'],
                 kdbx=Path(raw_database['kdbx']),
                 items=[
-                    Item(entry=raw_item['entry'], field=raw_item['field'], target=Path(raw_item['target']))
+                    Item(
+                        name=raw_item['name'],
+                        uuid=raw_item['uuid'],
+                        field=raw_item['field'],
+                        target=Path(raw_item['target']),
+                    )
                     for raw_item in raw_database.get('item', [])
                 ],
             )
@@ -61,4 +67,8 @@ def load_config(path: Path) -> Config:
     names = [database.name for database in databases]
     if len(set(names)) != len(names):
         raise ValueError(f'{path}: duplicate database name')
+    for database in databases:
+        item_names = [item.name for item in database.items]
+        if len(set(item_names)) != len(item_names):
+            raise ValueError(f'{path}: duplicate item name in database {database.name}')
     return Config(databases=databases)

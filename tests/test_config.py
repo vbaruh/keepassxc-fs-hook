@@ -11,12 +11,14 @@ name = "work"
 kdbx = "/home/user/secrets.kdbx"
 
   [[database.item]]
-  entry = "Work/VPN/prod-kubeconfig"
+  name = "prod-kubeconfig"
+  uuid = "9f2b1c40-1111-4a2b-8c3d-0123456789ab"
   field = "notes"
   target = "/home/user/.kube/config"
 
   [[database.item]]
-  entry = "Work/VPN/staging-kubeconfig"
+  name = "staging-kubeconfig"
+  uuid = "9f2b1c40-2222-4a2b-8c3d-0123456789ab"
   field = "password"
   target = "/home/user/.kube/staging-config"
 
@@ -25,7 +27,8 @@ name = "personal"
 kdbx = "/home/user/personal.kdbx"
 
   [[database.item]]
-  entry = "Home/Wifi/router"
+  name = "wifi-router"
+  uuid = "9f2b1c40-3333-4a2b-8c3d-0123456789ab"
   field = "password"
   target = "/home/user/.wifi-password"
 '''
@@ -40,14 +43,14 @@ def test_load_config(tmp_path: Path) -> None:
                 name='work',
                 kdbx=Path('/home/user/secrets.kdbx'),
                 items=[
-                    Item(entry='Work/VPN/prod-kubeconfig', field='notes', target=Path('/home/user/.kube/config')),
-                    Item(entry='Work/VPN/staging-kubeconfig', field='password', target=Path('/home/user/.kube/staging-config')),
+                    Item(name='prod-kubeconfig', uuid='9f2b1c40-1111-4a2b-8c3d-0123456789ab', field='notes', target=Path('/home/user/.kube/config')),
+                    Item(name='staging-kubeconfig', uuid='9f2b1c40-2222-4a2b-8c3d-0123456789ab', field='password', target=Path('/home/user/.kube/staging-config')),
                 ],
             ),
             Database(
                 name='personal',
                 kdbx=Path('/home/user/personal.kdbx'),
-                items=[Item(entry='Home/Wifi/router', field='password', target=Path('/home/user/.wifi-password'))],
+                items=[Item(name='wifi-router', uuid='9f2b1c40-3333-4a2b-8c3d-0123456789ab', field='password', target=Path('/home/user/.wifi-password'))],
             ),
         ]
     )
@@ -55,8 +58,19 @@ def test_load_config(tmp_path: Path) -> None:
 
 def test_load_config_missing_key(tmp_path: Path) -> None:
     path = tmp_path / 'config.toml'
-    path.write_text('[[database]]\n  [[database.item]]\n  entry = "a"\n  field = "password"\n')
+    path.write_text('[[database]]\nname = "a"\nkdbx = "/x.kdbx"\n  [[database.item]]\n  name = "i"\n  field = "password"\n')
     with pytest.raises(ValueError, match='missing key'):
+        load_config(path)
+
+
+def test_load_config_duplicate_item_name(tmp_path: Path) -> None:
+    path = tmp_path / 'config.toml'
+    path.write_text(
+        '[[database]]\nname = "a"\nkdbx = "/x.kdbx"\n'
+        '  [[database.item]]\n  name = "i"\n  uuid = "u1"\n  field = "password"\n  target = "/t"\n'
+        '  [[database.item]]\n  name = "i"\n  uuid = "u2"\n  field = "password"\n  target = "/t2"\n'
+    )
+    with pytest.raises(ValueError, match='duplicate item name'):
         load_config(path)
 
 

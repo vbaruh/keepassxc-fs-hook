@@ -132,9 +132,15 @@ class Client(BrowserClient):
         return decrypted.get('hash')
 
 
-def entry_title(entry_path: str) -> str:
-    """Return the title part of a 'Group/Subgroup/Title' entry path."""
-    return entry_path.rsplit('/', 1)[-1]
+def find_entry_by_uuid(entries: list[dict], uuid: str) -> Optional[tuple[str, str]]:
+    """Find an entry by uuid. Return (uuid, url), or None if not found or the entry has no URL."""
+    for entry in entries:
+        if entry.get('uuid') == uuid:
+            url = entry.get('url', '')
+            if not url:
+                return None
+            return uuid, url
+    return None
 
 
 @dataclass
@@ -189,17 +195,6 @@ def field_names(entry: Entry) -> list[str]:
         elif key:
             names.append(key)
     return names
-
-
-def find_entry(entries: list[dict], title: str) -> Optional[tuple[str, str]]:
-    """Find an entry by exact title. Return (uuid, url), or None if zero/multiple matches or no URL."""
-    matches = [e for e in entries if e.get('title') == title]
-    if len(matches) != 1:
-        return None
-    url = matches[0].get('url', '')
-    if not url:
-        return None
-    return matches[0].get('uuid', ''), url
 
 
 def extract_field(entry: Entry, field: str) -> Optional[str]:

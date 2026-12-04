@@ -10,10 +10,9 @@ from app.kpxc import (
     EntryInfo,
     association_for,
     association_id,
-    entry_title,
     extract_field,
     field_names,
-    find_entry,
+    find_entry_by_uuid,
     group_paths,
     hash_for,
     list_entries,
@@ -46,22 +45,15 @@ def test_save_and_load_hashes(tmp_path: Path) -> None:
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
 
 
-def test_entry_title() -> None:
-    assert entry_title('Work/VPN/prod-kubeconfig') == 'prod-kubeconfig'
-    assert entry_title('standalone') == 'standalone'
-
-
-def test_find_entry() -> None:
+def test_find_entry_by_uuid() -> None:
     entries = [
         {'title': 'a', 'uuid': '1', 'url': 'https://a.example'},
         {'title': 'b', 'uuid': '2', 'url': 'https://b.example'},
         {'title': 'c', 'uuid': '3', 'url': ''},
     ]
-    assert find_entry(entries, 'b') == ('2', 'https://b.example')
-    assert find_entry(entries, 'c') is None
-    assert find_entry(entries, 'missing') is None
-    duplicate = entries + [{'title': 'b', 'uuid': '4', 'url': 'https://b2.example'}]
-    assert find_entry(duplicate, 'b') is None
+    assert find_entry_by_uuid(entries, '2') == ('2', 'https://b.example')
+    assert find_entry_by_uuid(entries, '3') is None
+    assert find_entry_by_uuid(entries, 'missing') is None
 
 
 def test_extract_field() -> None:

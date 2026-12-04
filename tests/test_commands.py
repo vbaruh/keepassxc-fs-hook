@@ -11,7 +11,7 @@ def make_config() -> Config:
     return Config(
         databases=[
             Database(name='work', kdbx=Path('/a.kdbx'), items=[]),
-            Database(name='personal', kdbx=Path('/b.kdbx'), items=[Item(entry='G/E', field='password', target=Path('/t'))]),
+            Database(name='personal', kdbx=Path('/b.kdbx'), items=[Item(name='e', uuid='u1', field='password', target=Path('/t'))]),
         ]
     )
 

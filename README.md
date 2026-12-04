@@ -56,7 +56,8 @@ Each database is described as:
 
 Each item of a database is described as:
 
-- path to the database entry as `Group/Subgroup/Entry title`
+- name of the item (human-readable label, unique within the database)
+- uuid of the database entry (in KeePassXC: right-click the entry -> Properties -> UUID)
 - name of the entry field to extract: the `password`, the `notes`, or the name of a custom (additional) attribute
 - path where to write the extracted secret
 
@@ -68,12 +69,14 @@ name = "work"
 kdbx = "/home/user/secrets.kdbx"
 
   [[database.item]]
-  entry = "Work/VPN/prod-kubeconfig"
+  name = "prod-kubeconfig"
+  uuid = "9f2b1c40-1111-4a2b-8c3d-0123456789ab"
   field = "notes" # or "password" or a custom attribute name
   target = "/home/user/.kube/config"
 
   [[database.item]]
-  entry = "Work/VPN/staging-kubeconfig"
+  name = "staging-kubeconfig"
+  uuid = "9f2b1c40-2222-4a2b-8c3d-0123456789ab"
   field = "password"
   target = "/home/user/.kube/staging-config"
 
@@ -82,7 +85,8 @@ name = "personal"
 kdbx = "/home/user/personal.kdbx"
 
   [[database.item]]
-  entry = "Home/Wifi/router"
+  name = "wifi-router"
+  uuid = "9f2b1c40-3333-4a2b-8c3d-0123456789ab"
   field = "password"
   target = "/home/user/.wifi-password"
 ```
@@ -90,10 +94,10 @@ kdbx = "/home/user/personal.kdbx"
 Note: the KeePassXC browser protocol cannot fetch binary attachments of an entry,
 only its text fields. Therefore keepass-fs-hook extracts entry fields only.
 
-The entry title (the last segment of `entry`) must be unique within the database, and the
-entry must have a URL set - a dummy URL like `keepass-fs-hook://prod-kubeconfig` is fine.
-The browser protocol can only read entry fields of entries matched by their URL; the
-`Group/Subgroup` part of `entry` is informational and is not verified.
+Items are matched by entry uuid, so titles and group paths do not need to be unique.
+The entry must still have a URL set - a dummy URL like `keepass-fs-hook://prod-kubeconfig`
+is fine - because the browser protocol reads entry fields via get-logins, which matches
+entries by URL.
 
 
 # Lock/unlock detection
