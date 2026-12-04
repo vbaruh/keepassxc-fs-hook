@@ -1,5 +1,6 @@
 """KeePassXC browser protocol helpers built on keepassxc-browser-api."""
 import base64
+import json
 import os
 from pathlib import Path
 import socket
@@ -36,32 +37,45 @@ def association_id(kdbx: Path) -> str:
     return ASSOCIATION_ID_PREFIX + str(kdbx.resolve())
 
 
-def association_for(browser_config: BrowserConfig, kdbx: Path) -> Optional[Association]:
-    """Return the stored association for kdbx, or None if it was never paired."""
-    wanted = association_id(kdbx)
-    for association in browser_config.associations.values():
-        if association.id == wanted:
-            return association
-    return None
+def load_hashes(path: Path) -> dict[str, str]:
+    """Load the kdbx path -> KeePassXC database hash mapping."""
+    if not path.exists():
+        return {}
+    with open(path) as f:
+        return json.load(f)
 
 
-def hash_for(browser_config: BrowserConfig, kdbx: Path) -> Optional[str]:
-    """Return the database hash under which the association for kdbx is stored."""
-    wanted = association_id(kdbx)
-    for db_hash, association in browser_config.associations.items():
-        if association.id == wanted:
-            return db_hash
-    return None
+def save_hashes(path: Path, hashes: dict[str, str]) -> None:
+    """Save the kdbx path -> database hash mapping with 0600 permissions."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        json.dump(hashes, f, indent=2)
+    os.chmod(path, 0o600)
+
+
+def hash_for(hashes: dict[str, str], kdbx: Path) -> Optional[str]:
+    """Return the KeePassXC database hash recorded for a kdbx path."""
+    return hashes.get(str(kdbx.resolve()))
+
+
+def association_for(browser_config: BrowserConfig, hashes: dict[str, str], kdbx: Path) -> Optional[Association]:
+    """Return the stored association for a kdbx file, or None if it was never paired."""
+    db_hash = hash_for(hashes, kdbx)
+    if db_hash is None:
+        return None
+    return browser_config.associations.get(db_hash)
 
 
 class Client(BrowserClient):
     """BrowserClient with the extra protocol actions keepass-fs-hook needs."""
 
-    def associate_with_id(self, assoc_id: str, timeout: float = 120.0) -> Association:
-        """Associate with the active database under a client-chosen id.
+    def pair_database(self, kdbx: Path, timeout: float = 120.0) -> str:
+        """Associate with the active database (which must be kdbx) and return its database hash.
 
         The user must approve the association in the KeePassXC window. The
-        association is stored in the config, keyed by the database hash.
+        proposed id is 'keepass-fs-hook:<path>', but the id may be edited in the
+        KeePassXC dialog - the returned hash is what matters, not the id.
         """
         self._ensure_keys()
         id_key = nacl.public.PrivateKey.generate()
@@ -69,7 +83,7 @@ class Client(BrowserClient):
             'action': 'associate',
             'key': base64.b64encode(bytes(self._public_key)).decode('ascii'),
             'idKey': base64.b64encode(bytes(id_key.public_key)).decode('ascii'),
-            'id': assoc_id,
+            'id': association_id(kdbx),
         }
         nonce = nacl.utils.random(nacl.public.Box.NONCE_SIZE)
         message = {
@@ -94,7 +108,7 @@ class Client(BrowserClient):
             key=base64.b64encode(bytes(id_key)).decode('ascii'),
         )
         self.config.associations[decrypted['hash']] = association
-        return association
+        return decrypted['hash']
 
     def get_database_entries(self) -> list[dict]:
         """Return title/uuid/url of all entries of the active database (KeePassXC >= 2.8.0)."""

@@ -4,20 +4,31 @@ from pathlib import Path
 from keepassxc_browser_api.config import Association, BrowserConfig
 from keepassxc_browser_api.models import Entry
 
-from app.kpxc import association_for, association_id, entry_title, extract_field, find_entry, hash_for
+from app.kpxc import association_for, association_id, entry_title, extract_field, find_entry, hash_for, load_hashes, save_hashes
 
 
 def test_association_id_uses_resolved_path() -> None:
     assert association_id(Path('/tmp/x.kdbx')) == 'keepass-fs-hook:/tmp/x.kdbx'
 
 
-def test_association_for_and_hash_for() -> None:
+def test_association_for_and_hash_for_use_hash_mapping() -> None:
     config = BrowserConfig()
-    config.associations['abc123'] = Association(id='keepass-fs-hook:/tmp/x.kdbx', id_key='k', key='s')
-    assert association_for(config, Path('/tmp/x.kdbx')) is not None
-    assert association_for(config, Path('/tmp/other.kdbx')) is None
-    assert hash_for(config, Path('/tmp/x.kdbx')) == 'abc123'
-    assert hash_for(config, Path('/tmp/other.kdbx')) is None
+    # the id in the GUI was changed by the user - the mapping must not depend on it
+    config.associations['abc123'] = Association(id='keepasscx-fs-cli', id_key='k', key='s')
+    hashes = {'/tmp/x.kdbx': 'abc123'}
+    assert hash_for(hashes, Path('/tmp/x.kdbx')) == 'abc123'
+    assert hash_for(hashes, Path('/tmp/other.kdbx')) is None
+    assert association_for(config, hashes, Path('/tmp/x.kdbx')) is not None
+    assert association_for(config, hashes, Path('/tmp/other.kdbx')) is None
+
+
+def test_save_and_load_hashes(tmp_path: Path) -> None:
+    path = tmp_path / 'databases.json'
+    save_hashes(path, {'/tmp/x.kdbx': 'abc123'})
+    assert load_hashes(path) == {'/tmp/x.kdbx': 'abc123'}
+    assert load_hashes(tmp_path / 'missing.json') == {}
+    import stat
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
 
 
 def test_entry_title() -> None:

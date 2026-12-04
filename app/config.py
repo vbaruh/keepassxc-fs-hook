@@ -34,6 +34,11 @@ def browser_api_path(config_path: Path) -> Path:
     return config_path.with_name('browser-api.json')
 
 
+def databases_path(config_path: Path) -> Path:
+    """Return the file mapping kdbx paths to KeePassXC database hashes (databases.json)."""
+    return config_path.with_name('databases.json')
+
+
 def load_config(path: Path) -> Config:
     """Load the TOML config at path. Raises ValueError on missing keys."""
     with open(path, 'rb') as f:

@@ -10,7 +10,7 @@ from typing import Callable, Optional
 from keepassxc_browser_api.config import BrowserConfig
 from keepassxc_browser_api.exceptions import KeePassXCError
 
-from app.config import Config, Database, browser_api_path
+from app.config import Config, Database, browser_api_path, databases_path
 from app.files import remove_secret, write_secret
 from app.kpxc import (
     Client,
@@ -19,6 +19,7 @@ from app.kpxc import (
     find_entry,
     entry_title,
     hash_for,
+    load_hashes,
     socket_path,
 )
 
@@ -91,11 +92,11 @@ def reconcile(
         states[database.kdbx] = unlocked
 
 
-def make_probe(client: Client, browser_config: BrowserConfig) -> Callable[[Path], bool]:
+def make_probe(client: Client, browser_config: BrowserConfig, hashes: dict[str, str]) -> Callable[[Path], bool]:
     """Return a function reporting whether the database of a kdbx path is currently unlocked."""
 
     def is_unlocked(kdbx: Path) -> bool:
-        association = association_for(browser_config, kdbx)
+        association = association_for(browser_config, hashes, kdbx)
         if association is None:
             logger.warning('no association for %s - run: keepass-fs-hook pair', kdbx)
             return False
@@ -109,9 +110,9 @@ def make_probe(client: Client, browser_config: BrowserConfig) -> Callable[[Path]
     return is_unlocked
 
 
-def extract_database(client: Client, browser_config: BrowserConfig, database: Database) -> None:
+def extract_database(client: Client, browser_config: BrowserConfig, hashes: dict[str, str], database: Database) -> None:
     """Extract all configured items of a database. Only works while it is the active database."""
-    expected_hash = hash_for(browser_config, database.kdbx)
+    expected_hash = hash_for(hashes, database.kdbx)
     if expected_hash is None:
         return
     active_hash = client.active_database_hash()
@@ -144,17 +145,22 @@ def run(config: Config, config_path: Path) -> None:
         for item in database.items:
             remove_secret(item.target)
     browser_config = BrowserConfig.load(browser_api_path(config_path))
+    hashes = load_hashes(databases_path(config_path))
     client = Client(browser_config)
     events: queue.Queue[str] = queue.Queue()
     listener = BroadcastListener(events)
     listener.start()
-    probe = make_probe(client, browser_config)
+    probe = make_probe(client, browser_config, hashes)
     states: dict[Path, bool] = {}
-    reconcile(config, probe, lambda database: extract_database(client, browser_config, database), states)
+
+    def extract(database: Database) -> None:
+        extract_database(client, browser_config, hashes, database)
+
+    reconcile(config, probe, extract, states)
     while True:
         try:
             event = events.get(timeout=POLL_INTERVAL_SECONDS)
             logger.debug('broadcast: %s', event)
         except queue.Empty:
             pass
-        reconcile(config, probe, lambda database: extract_database(client, browser_config, database), states)
+        reconcile(config, probe, extract, states)

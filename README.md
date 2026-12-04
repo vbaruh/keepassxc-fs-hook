@@ -24,8 +24,9 @@ when the user unlocks/locks a database the app will act accordingly to its confi
   databases" enabled (needed to resolve entry titles via get-database-entries)
 - each configured entry must have a URL set (see Configuration)
 - pair each configured database once with `keepass-fs-hook pair` (approve the association
-  in the KeePassXC window while the database is the active tab); the pairing keys are
-  stored as `browser-api.json` in the keepass-fs-hook config directory
+  in the KeePassXC window while the database is the active tab); pairing keys are stored
+  as `browser-api.json` and the kdbx -> hash mapping as `databases.json` in the
+  keepass-fs-hook config directory
 
 
 # Configuration
@@ -91,9 +92,11 @@ Several configured kdbx files may be open at the same time. Locking one database
 removes the target files of the items belonging to that database.
 
 Each database is paired once (the association is approved in the KeePassXC GUI);
-the pairing keys are stored as `browser-api.json` in the keepass-fs-hook config
-directory, next to `config.toml` (e.g. `~/.config/keepass-fs-hook/browser-api.json`,
-0600 permissions).
+the pairing keys are stored as `browser-api.json` and the kdbx path -> database hash
+mapping as `databases.json`, both in the keepass-fs-hook config directory next to
+`config.toml` (e.g. `~/.config/keepass-fs-hook/`, 0600 permissions). The mapping is
+keyed by database hash, so editing the association id in the KeePassXC dialog does
+not break it.
 
 
 # Running as a systemd user service
