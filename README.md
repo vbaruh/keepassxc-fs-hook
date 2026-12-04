@@ -1,0 +1,90 @@
+# Intro
+
+keepass-fs-hook is an application which
+extracts secrets on the filesystem after KeePassXC unlocks a kdbx file
+and removes the extracted files when the kdbx file is locked.
+
+One can use it for extracting files containing credentials (like kube config)
+on the file system only while the kdbx file is unlocked.
+
+
+# How it works
+
+keepass-fs-hook is a python application using the [keepassxc-browser-api](https://github.com/mietzen/keepassxc-browser-api)
+(KeePassXC browser protocol over a unix socket) for interacting with the paired kdbx databases.
+
+The application can be started as a linux systemd service in the user space. This way
+when the user unlocks/locks a database the app will act accordingly to its configuration.
+
+
+# Configuration
+
+The configuration of keepass-fs-hook is a list of databases (TOML), each with its own
+list of items to extract. Grouping the items under a `[[database]]` avoids repeating
+the same kdbx path for every item.
+
+Each database is described as:
+
+- path to the kdbx file
+
+Each item of a database is described as:
+
+- path to the database entry as `Group/Subgroup/Entry title`
+- name of the entry field to extract: the `password`, the `notes`, or the name of a custom (additional) attribute
+- path where to write the extracted secret
+
+Example:
+
+```toml
+[[database]]
+kdbx = "/home/user/secrets.kdbx"
+
+  [[database.item]]
+  entry = "Work/VPN/prod-kubeconfig"
+  field = "notes" # or "password" or a custom attribute name
+  target = "/home/user/.kube/config"
+
+  [[database.item]]
+  entry = "Work/VPN/staging-kubeconfig"
+  field = "password"
+  target = "/home/user/.kube/staging-config"
+
+[[database]]
+kdbx = "/home/user/personal.kdbx"
+
+  [[database.item]]
+  entry = "Home/Wifi/router"
+  field = "password"
+  target = "/home/user/.wifi-password"
+```
+
+Note: the KeePassXC browser protocol cannot fetch binary attachments of an entry,
+only its text fields. Therefore keepass-fs-hook extracts entry fields only.
+
+
+# Lock/unlock detection
+
+KeePassXC broadcasts `database-locked` / `database-unlocked` messages to all connected
+clients whenever any open database changes state. The broadcast does not identify which
+database changed, so keepass-fs-hook resolves the state of each configured database itself
+via `test-associate` with that database's association key: success means unlocked,
+failure means locked or closed. The broadcasts are used as triggers, a slow poll is the
+backstop.
+
+Several configured kdbx files may be open at the same time. Locking one database only
+removes the target files of the items belonging to that database.
+
+Each database is paired once (the association is approved in the KeePassXC GUI);
+the association keys are stored in the keepassxc-browser-api config
+(`~/.keepassxc/browser-api.json`).
+
+
+# File handling
+
+- extracted files are written atomically with 0600 permissions
+- on service start, stale files left over from a previous unclean shutdown are removed
+- when the database of an item gets locked, only that item's target file is removed
+- the service regularly polls the lock state of each configured database instead of
+  relying only on the unix socket broadcasts; if a database is locked (or its state
+  cannot be determined, e.g. KeePassXC was killed), all extracted files of that
+  database are deleted
