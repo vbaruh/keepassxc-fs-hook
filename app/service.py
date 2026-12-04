@@ -150,6 +150,7 @@ def run(config: Config, config_path: Path) -> None:
     listener.start()
     probe = make_probe(client, browser_config)
     states: dict[Path, bool] = {}
+    reconcile(config, probe, lambda database: extract_database(client, browser_config, database), states)
     while True:
         try:
             event = events.get(timeout=POLL_INTERVAL_SECONDS)
