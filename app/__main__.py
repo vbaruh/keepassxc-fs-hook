@@ -2,11 +2,33 @@
 import argparse
 from pathlib import Path
 
-from app.config import default_config_path, load_config
+from app.config import Config, default_config_path, load_config
+
+
+def pair(config: Config) -> None:
+    """Pair all configured databases with KeePassXC.
+
+    For each database, the user must approve the association in the KeePassXC
+    window while that database is the active tab.
+    """
+    from keepassxc_browser_api.config import BrowserConfig
+
+    from app.kpxc import Client, association_for, association_id
+
+    browser_config = BrowserConfig.load()
+    client = Client(browser_config)
+    for database in config.databases:
+        if association_for(browser_config, database.kdbx) is not None:
+            print(f'{database.kdbx}: already paired')
+            continue
+        print(f'{database.kdbx}: approve the association in the KeePassXC window (database must be the active tab)')
+        client.associate_with_id(association_id(database.kdbx))
+        print(f'{database.kdbx}: paired')
+    browser_config.save()
 
 
 def main() -> None:
-    """Parse arguments, load the config and run the service loop."""
+    """Parse arguments, load the config and run the requested command."""
     parser = argparse.ArgumentParser(
         prog='keepass-fs-hook',
         description='Extract secrets on the filesystem while a KeePassXC database is unlocked.',
@@ -17,10 +39,16 @@ def main() -> None:
         default=default_config_path(),
         help='path to the TOML config file (default: %(default)s)',
     )
+    subparsers = parser.add_subparsers(dest='command', required=True)
+    subparsers.add_parser('run', help='run the service loop')
+    subparsers.add_parser('pair', help='pair the configured databases with KeePassXC')
     args = parser.parse_args()
     config = load_config(args.config)
-    from app.service import run
-    run(config)
+    if args.command == 'pair':
+        pair(config)
+    else:
+        from app.service import run
+        run(config)
 
 
 if __name__ == '__main__':

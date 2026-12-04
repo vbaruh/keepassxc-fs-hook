@@ -2,8 +2,10 @@
 name = "keepass-fs-hook"
 version = "0.1.0"
 description = "Extracts secrets on the filesystem while a KeePassXC database is unlocked and removes them when it is locked"
-requires-python = ">=3.13"
-dependencies = []
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "keepassxc-browser-api>=1.5.0",
+]
 
 [project.scripts]
 keepass-fs-hook = "app.__main__:main"

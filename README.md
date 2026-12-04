@@ -17,6 +17,17 @@ The application can be started as a linux systemd service in the user space. Thi
 when the user unlocks/locks a database the app will act accordingly to its configuration.
 
 
+# Requirements
+
+- KeePassXC >= 2.8.0 with browser integration enabled
+- KeePassXC browser integration setting "Allow limited access to all entries in connected
+  databases" enabled (needed to resolve entry titles via get-database-entries)
+- each configured entry must have a URL set (see Configuration)
+- pair each configured database once with `keepass-fs-hook pair` (approve the association
+  in the KeePassXC window while the database is the active tab); the associations are
+  stored in the keepassxc-browser-api config (`~/.keepassxc/browser-api.json`)
+
+
 # Configuration
 
 The configuration of keepass-fs-hook is a list of databases (TOML), each with its own
@@ -61,6 +72,11 @@ kdbx = "/home/user/personal.kdbx"
 Note: the KeePassXC browser protocol cannot fetch binary attachments of an entry,
 only its text fields. Therefore keepass-fs-hook extracts entry fields only.
 
+The entry title (the last segment of `entry`) must be unique within the database, and the
+entry must have a URL set - a dummy URL like `keepass-fs-hook://prod-kubeconfig` is fine.
+The browser protocol can only read entry fields of entries matched by their URL; the
+`Group/Subgroup` part of `entry` is informational and is not verified.
+
 
 # Lock/unlock detection
 
@@ -77,6 +93,17 @@ removes the target files of the items belonging to that database.
 Each database is paired once (the association is approved in the KeePassXC GUI);
 the association keys are stored in the keepassxc-browser-api config
 (`~/.keepassxc/browser-api.json`).
+
+
+# Running as a systemd user service
+
+```sh
+uv tool install .
+mkdir -p ~/.config/systemd/user
+cp systemd/keepass-fs-hook.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now keepass-fs-hook
+```
 
 
 # File handling

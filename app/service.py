@@ -1,0 +1,159 @@
+"""Service loop: watch KeePassXC lock state and reconcile extracted files."""
+import json
+import logging
+import queue
+import socket
+import threading
+from pathlib import Path
+from typing import Callable, Optional
+
+from keepassxc_browser_api.config import BrowserConfig
+from keepassxc_browser_api.exceptions import KeePassXCError
+
+from app.config import Config, Database
+from app.files import remove_secret, write_secret
+from app.kpxc import (
+    Client,
+    association_for,
+    extract_field,
+    find_entry,
+    entry_title,
+    hash_for,
+    socket_path,
+)
+
+logger = logging.getLogger(__name__)
+
+POLL_INTERVAL_SECONDS = 30.0
+BROADCAST_ACTIONS = ('database-locked', 'database-unlocked')
+
+
+class BroadcastListener(threading.Thread):
+    """Listens for database-locked/database-unlocked broadcasts on a dedicated socket."""
+
+    def __init__(self, events: 'queue.Queue[str]') -> None:
+        super().__init__(daemon=True)
+        self.events = events
+        self._stopped = threading.Event()
+
+    def stop(self) -> None:
+        """Stop the listener thread."""
+        self._stopped.set()
+
+    def run(self) -> None:
+        while not self._stopped.is_set():
+            try:
+                sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                sock.settimeout(5.0)
+                sock.connect(socket_path())
+                sock.settimeout(None)
+                logger.info('listening for KeePassXC lock/unlock broadcasts')
+                self._read_loop(sock)
+            except OSError as e:
+                logger.debug('broadcast listener: %s', e)
+                self._stopped.wait(5.0)
+
+    def _read_loop(self, sock: socket.socket) -> None:
+        buffer = ''
+        decoder = json.JSONDecoder()
+        while not self._stopped.is_set():
+            data = sock.recv(65536)
+            if not data:
+                raise OSError('KeePassXC closed the broadcast connection')
+            buffer += data.decode('utf-8')
+            while buffer:
+                try:
+                    obj, end = decoder.raw_decode(buffer)
+                except json.JSONDecodeError:
+                    break
+                buffer = buffer[end:].lstrip()
+                action = obj.get('action', '')
+                if action in BROADCAST_ACTIONS:
+                    self.events.put(action)
+
+
+def reconcile(
+    config: Config,
+    is_unlocked: Callable[[Path], bool],
+    extract: Callable[[Database], None],
+    states: dict[Path, bool],
+) -> None:
+    """Reconcile extracted files with the current lock state of each database."""
+    for database in config.databases:
+        unlocked = is_unlocked(database.kdbx)
+        previous = states.get(database.kdbx, False)
+        if unlocked and (not previous or any(not item.target.exists() for item in database.items)):
+            extract(database)
+        elif not unlocked and previous:
+            for item in database.items:
+                remove_secret(item.target)
+                logger.info('removed %s (database locked)', item.target)
+        states[database.kdbx] = unlocked
+
+
+def make_probe(client: Client, browser_config: BrowserConfig) -> Callable[[Path], bool]:
+    """Return a function reporting whether the database of a kdbx path is currently unlocked."""
+
+    def is_unlocked(kdbx: Path) -> bool:
+        association = association_for(browser_config, kdbx)
+        if association is None:
+            logger.warning('no association for %s - run: keepass-fs-hook pair', kdbx)
+            return False
+        client.disconnect()
+        try:
+            return client.test_associate(association)
+        except KeePassXCError as e:
+            logger.debug('test-associate failed for %s: %s', kdbx, e)
+            return False
+
+    return is_unlocked
+
+
+def extract_database(client: Client, browser_config: BrowserConfig, database: Database) -> None:
+    """Extract all configured items of a database. Only works while it is the active database."""
+    expected_hash = hash_for(browser_config, database.kdbx)
+    if expected_hash is None:
+        return
+    active_hash = client.active_database_hash()
+    if active_hash != expected_hash:
+        logger.debug('%s is unlocked but not the active database, skipping extraction', database.kdbx)
+        return
+    entries = client.get_database_entries()
+    for item in database.items:
+        found = find_entry(entries, entry_title(item.entry))
+        if found is None:
+            logger.error('entry %s not found (or not unique / no URL) in %s', item.entry, database.kdbx)
+            continue
+        uuid, url = found
+        entry = next((e for e in client.get_logins(url) if e.uuid == uuid), None)
+        if entry is None:
+            logger.error('entry %s (%s) not returned by get-logins', item.entry, url)
+            continue
+        value = extract_field(entry, item.field)
+        if value is None:
+            logger.error('field %s not found on entry %s', item.field, item.entry)
+            continue
+        write_secret(item.target, value)
+        logger.info('extracted %s -> %s', item.entry, item.target)
+
+
+def run(config: Config) -> None:
+    """Run the service loop forever."""
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+    for database in config.databases:
+        for item in database.items:
+            remove_secret(item.target)
+    browser_config = BrowserConfig.load()
+    client = Client(browser_config)
+    events: queue.Queue[str] = queue.Queue()
+    listener = BroadcastListener(events)
+    listener.start()
+    probe = make_probe(client, browser_config)
+    states: dict[Path, bool] = {}
+    while True:
+        try:
+            event = events.get(timeout=POLL_INTERVAL_SECONDS)
+            logger.debug('broadcast: %s', event)
+        except queue.Empty:
+            pass
+        reconcile(config, probe, lambda database: extract_database(client, browser_config, database), states)
