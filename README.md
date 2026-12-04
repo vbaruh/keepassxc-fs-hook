@@ -27,7 +27,7 @@ All commands accept `--config <path>` (default: `$XDG_CONFIG_HOME/keepass-fs-hoo
   KeePassXC, print all its entries as `group/sub-group/item-name` (entries without a URL
   are skipped - the protocol cannot read them)
 - `keepass-fs-hook list-item-entries <name> <item-path>` - print the available field names
-  of one entry (`password`, `notes`, custom attribute names) - names only, no contents
+  of one entry (`password` plus attribute keys) - names only, no contents
 
 
 # Requirements
@@ -36,6 +36,11 @@ All commands accept `--config <path>` (default: `$XDG_CONFIG_HOME/keepass-fs-hoo
 - KeePassXC Settings -> Browser Integration -> "Allow limited access to all entries in
   connected databases (ignores site access restrictions)" enabled - otherwise
   get-database-entries fails with error code 19 and no titles can be resolved
+- KeePassXC Settings -> Browser Integration -> "Return advanced string fields which start
+  with 'KPH: '" enabled, and additional attributes named with the `KPH: ` prefix (note the
+  space after the colon), e.g. `KPH: kubeconfig`. Only then are they returned by
+  get-logins in `stringFields` and usable as `field`. To extract the Notes field, create
+  an attribute literally named `KPH: Notes` and use that as `field`.
 - each configured entry must have a URL set (see Configuration)
 - pair each configured database once with `keepass-fs-hook pair` (approve the association
   in the KeePassXC window while the database is the active tab); pairing keys are stored
@@ -58,7 +63,7 @@ Each item of a database is described as:
 
 - name of the item (human-readable label, unique within the database)
 - uuid of the database entry (in KeePassXC: right-click the entry -> Properties -> UUID)
-- name of the entry field to extract: the `password`, the `notes`, or the name of a custom (additional) attribute
+- name of the entry field to extract: `password` or an additional attribute key (see Requirements)
 - path where to write the extracted secret
 
 Example:
@@ -71,7 +76,7 @@ kdbx = "/home/user/secrets.kdbx"
   [[database.item]]
   name = "prod-kubeconfig"
   uuid = "9f2b1c40-1111-4a2b-8c3d-0123456789ab"
-  field = "notes" # or "password" or a custom attribute name
+  field = "KPH: kubeconfig" # or "password" or another attribute key
   target = "/home/user/.kube/config"
 
   [[database.item]]

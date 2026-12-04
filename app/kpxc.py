@@ -183,23 +183,21 @@ def list_entries(client: Client) -> list[EntryInfo]:
 
 
 def field_names(entry: Entry) -> list[str]:
-    """Return the config-usable field names of an entry: password, notes, custom attributes."""
+    """Return the config-usable field names of an entry: password plus all attribute keys.
+
+    KeePassXC returns string fields as single-key dicts, e.g. [{"KPH: kubeconfig": "..."}].
+    """
     names = ['password']
     for string_field in entry.string_fields:
-        key = string_field.get('Key', '')
-        if key == 'Notes':
-            names.append('notes')
-        elif key:
-            names.append(key)
+        names.extend(string_field.keys())
     return names
 
 
 def extract_field(entry: Entry, field: str) -> Optional[str]:
-    """Extract a field from an entry: 'password', 'notes' or a custom attribute name."""
+    """Extract a field from an entry: 'password' or an attribute key (e.g. 'KPH: kubeconfig')."""
     if field == 'password':
         return entry.password or None
-    key = 'Notes' if field == 'notes' else field
     for string_field in entry.string_fields:
-        if string_field.get('Key') == key:
-            return string_field.get('Value') or None
+        if field in string_field:
+            return string_field[field] or None
     return None

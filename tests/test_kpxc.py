@@ -62,11 +62,11 @@ def test_extract_field() -> None:
         name='n',
         login='l',
         password='pw',
-        string_fields=[{'Key': 'Notes', 'Value': 'note'}, {'Key': 'kubeconfig', 'Value': 'kube'}],
+        string_fields=[{'KPH: Notes': 'note'}, {'KPH: kubeconfig': 'kube'}],
     )
     assert extract_field(entry, 'password') == 'pw'
-    assert extract_field(entry, 'notes') == 'note'
-    assert extract_field(entry, 'kubeconfig') == 'kube'
+    assert extract_field(entry, 'KPH: Notes') == 'note'
+    assert extract_field(entry, 'KPH: kubeconfig') == 'kube'
     assert extract_field(entry, 'missing') is None
 
 
@@ -90,9 +90,9 @@ def test_field_names() -> None:
         name='n',
         login='l',
         password='pw',
-        string_fields=[{'Key': 'Notes', 'Value': 'note'}, {'Key': 'kubeconfig', 'Value': 'kube'}],
+        string_fields=[{'KPH: Notes': 'note'}, {'KPH: kubeconfig': 'kube'}],
     )
-    assert field_names(entry) == ['password', 'notes', 'kubeconfig']
+    assert field_names(entry) == ['password', 'KPH: Notes', 'KPH: kubeconfig']
 
 
 class FakeClient:
