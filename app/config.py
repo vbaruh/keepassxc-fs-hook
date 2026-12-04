@@ -29,6 +29,11 @@ def default_config_path() -> Path:
     return Path(xdg_config_home) / 'keepass-fs-hook' / 'config.toml'
 
 
+def browser_api_path(config_path: Path) -> Path:
+    """Return the pairing keys file, stored next to the app config (browser-api.json)."""
+    return config_path.with_name('browser-api.json')
+
+
 def load_config(path: Path) -> Config:
     """Load the TOML config at path. Raises ValueError on missing keys."""
     with open(path, 'rb') as f:

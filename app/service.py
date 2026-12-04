@@ -10,7 +10,7 @@ from typing import Callable, Optional
 from keepassxc_browser_api.config import BrowserConfig
 from keepassxc_browser_api.exceptions import KeePassXCError
 
-from app.config import Config, Database
+from app.config import Config, Database, browser_api_path
 from app.files import remove_secret, write_secret
 from app.kpxc import (
     Client,
@@ -137,13 +137,13 @@ def extract_database(client: Client, browser_config: BrowserConfig, database: Da
         logger.info('extracted %s -> %s', item.entry, item.target)
 
 
-def run(config: Config) -> None:
+def run(config: Config, config_path: Path) -> None:
     """Run the service loop forever."""
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     for database in config.databases:
         for item in database.items:
             remove_secret(item.target)
-    browser_config = BrowserConfig.load()
+    browser_config = BrowserConfig.load(browser_api_path(config_path))
     client = Client(browser_config)
     events: queue.Queue[str] = queue.Queue()
     listener = BroadcastListener(events)
