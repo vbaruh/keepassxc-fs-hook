@@ -7,6 +7,7 @@ from app.config import Config, Database, Item, browser_api_path, databases_path,
 
 EXAMPLE = '''
 [[database]]
+name = "work"
 kdbx = "/home/user/secrets.kdbx"
 
   [[database.item]]
@@ -20,6 +21,7 @@ kdbx = "/home/user/secrets.kdbx"
   target = "/home/user/.kube/staging-config"
 
 [[database]]
+name = "personal"
 kdbx = "/home/user/personal.kdbx"
 
   [[database.item]]
@@ -35,6 +37,7 @@ def test_load_config(tmp_path: Path) -> None:
     assert load_config(path) == Config(
         databases=[
             Database(
+                name='work',
                 kdbx=Path('/home/user/secrets.kdbx'),
                 items=[
                     Item(entry='Work/VPN/prod-kubeconfig', field='notes', target=Path('/home/user/.kube/config')),
@@ -42,6 +45,7 @@ def test_load_config(tmp_path: Path) -> None:
                 ],
             ),
             Database(
+                name='personal',
                 kdbx=Path('/home/user/personal.kdbx'),
                 items=[Item(entry='Home/Wifi/router', field='password', target=Path('/home/user/.wifi-password'))],
             ),
@@ -53,6 +57,13 @@ def test_load_config_missing_key(tmp_path: Path) -> None:
     path = tmp_path / 'config.toml'
     path.write_text('[[database]]\n  [[database.item]]\n  entry = "a"\n  field = "password"\n')
     with pytest.raises(ValueError, match='missing key'):
+        load_config(path)
+
+
+def test_load_config_duplicate_name(tmp_path: Path) -> None:
+    path = tmp_path / 'config.toml'
+    path.write_text('[[database]]\nname = "a"\nkdbx = "/x.kdbx"\n[[database]]\nname = "a"\nkdbx = "/y.kdbx"\n')
+    with pytest.raises(ValueError, match='duplicate database name'):
         load_config(path)
 
 

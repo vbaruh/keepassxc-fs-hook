@@ -14,6 +14,7 @@ class Item:
 
 @dataclass
 class Database:
+    name: str
     kdbx: Path
     items: list[Item]
 
@@ -46,6 +47,7 @@ def load_config(path: Path) -> Config:
     try:
         databases = [
             Database(
+                name=raw_database['name'],
                 kdbx=Path(raw_database['kdbx']),
                 items=[
                     Item(entry=raw_item['entry'], field=raw_item['field'], target=Path(raw_item['target']))
@@ -56,4 +58,7 @@ def load_config(path: Path) -> Config:
         ]
     except KeyError as e:
         raise ValueError(f'{path}: missing key {e}') from e
+    names = [database.name for database in databases]
+    if len(set(names)) != len(names):
+        raise ValueError(f'{path}: duplicate database name')
     return Config(databases=databases)

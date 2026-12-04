@@ -8,7 +8,7 @@ from app.service import reconcile
 def make_config(tmp_path: Path) -> Config:
     return Config(
         databases=[
-            Database(kdbx=Path('/db.kdbx'), items=[Item(entry='G/E', field='password', target=tmp_path / 'out')])
+            Database(name='db', kdbx=Path('/db.kdbx'), items=[Item(entry='G/E', field='password', target=tmp_path / 'out')])
         ]
     )
 

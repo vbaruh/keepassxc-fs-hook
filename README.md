@@ -17,6 +17,19 @@ The application can be started as a linux systemd service in the user space. Thi
 when the user unlocks/locks a database the app will act accordingly to its configuration.
 
 
+# CLI commands
+
+All commands accept `--config <path>` (default: `$XDG_CONFIG_HOME/keepass-fs-hook/config.toml`).
+
+- `keepass-fs-hook run` - run the service loop (used by the systemd unit)
+- `keepass-fs-hook pair` - pair all configured databases with KeePassXC
+- `keepass-fs-hook list-items <name>` - if the database is unlocked and the active tab in
+  KeePassXC, print all its entries as `group/sub-group/item-name` (entries without a URL
+  are skipped - the protocol cannot read them)
+- `keepass-fs-hook list-item-entries <name> <item-path>` - print the available field names
+  of one entry (`password`, `notes`, custom attribute names) - names only, no contents
+
+
 # Requirements
 
 - KeePassXC >= 2.8.0 with browser integration enabled
@@ -38,6 +51,7 @@ the same kdbx path for every item.
 
 Each database is described as:
 
+- name of the database (unique; used by the CLI commands to reference the database)
 - path to the kdbx file
 
 Each item of a database is described as:
@@ -50,6 +64,7 @@ Example:
 
 ```toml
 [[database]]
+name = "work"
 kdbx = "/home/user/secrets.kdbx"
 
   [[database.item]]
@@ -63,6 +78,7 @@ kdbx = "/home/user/secrets.kdbx"
   target = "/home/user/.kube/staging-config"
 
 [[database]]
+name = "personal"
 kdbx = "/home/user/personal.kdbx"
 
   [[database.item]]

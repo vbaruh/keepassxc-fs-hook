@@ -52,13 +52,24 @@ def main() -> None:
     subparsers = parser.add_subparsers(dest='command', required=True)
     subparsers.add_parser('run', help='run the service loop')
     subparsers.add_parser('pair', help='pair the configured databases with KeePassXC')
+    list_items_parser = subparsers.add_parser('list-items', help='list all entries of a database as group/sub-group/title')
+    list_items_parser.add_argument('name', help='name of the [[database]] in the config')
+    list_item_entries_parser = subparsers.add_parser('list-item-entries', help='list the available field names of an entry')
+    list_item_entries_parser.add_argument('name', help='name of the [[database]] in the config')
+    list_item_entries_parser.add_argument('item', help='entry path as shown by list-items')
     args = parser.parse_args()
     config = load_config(args.config)
     if args.command == 'pair':
         pair(config, args.config)
-    else:
+    elif args.command == 'run':
         from app.service import run
         run(config, args.config)
+    elif args.command == 'list-items':
+        from app.commands import list_items
+        list_items(config, args.config, args.name)
+    else:
+        from app.commands import list_item_entries
+        list_item_entries(config, args.config, args.name, args.item)
 
 
 if __name__ == '__main__':

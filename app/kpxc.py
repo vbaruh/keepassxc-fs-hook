@@ -1,5 +1,6 @@
 """KeePassXC browser protocol helpers built on keepassxc-browser-api."""
 import base64
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ import nacl.utils
 from keepassxc_browser_api.client import BrowserClient
 from keepassxc_browser_api.config import Association, BrowserConfig
 from keepassxc_browser_api.exceptions import KeePassXCError
-from keepassxc_browser_api.models import Entry
+from keepassxc_browser_api.models import Entry, Group
 
 ASSOCIATION_ID_PREFIX = 'keepass-fs-hook:'
 
@@ -134,6 +135,60 @@ class Client(BrowserClient):
 def entry_title(entry_path: str) -> str:
     """Return the title part of a 'Group/Subgroup/Title' entry path."""
     return entry_path.rsplit('/', 1)[-1]
+
+
+@dataclass
+class EntryInfo:
+    path: str
+    uuid: str
+    url: str
+
+
+def group_paths(groups: list[Group]) -> dict[str, str]:
+    """Map group uuid -> path relative to the root group (the root name is excluded)."""
+    paths: dict[str, str] = {}
+
+    def walk(group: Group, prefix: str) -> None:
+        for child in group.children:
+            path = f'{prefix}/{child.name}' if prefix else child.name
+            paths[child.uuid] = path
+            walk(child, path)
+
+    for root in groups:
+        walk(root, '')
+    return paths
+
+
+def list_entries(client: Client) -> list[EntryInfo]:
+    """List all entries of the active database with full group paths.
+
+    Only entries that have a URL are listed - the protocol can only read those.
+    """
+    paths = group_paths(client.get_database_groups())
+    result = []
+    for raw in client.get_database_entries():
+        url = raw.get('url', '')
+        if not url:
+            continue
+        for entry in client.get_logins(url):
+            if entry.uuid != raw.get('uuid'):
+                continue
+            group_path = paths.get(entry.group_uuid, '')
+            path = f'{group_path}/{entry.name}' if group_path else entry.name
+            result.append(EntryInfo(path=path, uuid=entry.uuid, url=url))
+    return result
+
+
+def field_names(entry: Entry) -> list[str]:
+    """Return the config-usable field names of an entry: password, notes, custom attributes."""
+    names = ['password']
+    for string_field in entry.string_fields:
+        key = string_field.get('Key', '')
+        if key == 'Notes':
+            names.append('notes')
+        elif key:
+            names.append(key)
+    return names
 
 
 def find_entry(entries: list[dict], title: str) -> Optional[tuple[str, str]]:
