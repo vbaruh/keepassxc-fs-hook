@@ -135,6 +135,14 @@ def extract_database(client: Client, browser_config: BrowserConfig, hashes: dict
             logger.error('entry %s (%s) not found in %s', item.name, item.uuid, database.kdbx)
             continue
         uuid, url = found
+        if not url:
+            logger.warning(
+                'item %s with UUID %s has no URL - the browser protocol can only read entries '
+                'matched by URL (get-logins), so this item cannot be extracted; set any URL on '
+                'the entry in KeePassXC (e.g. keepass-fs-hook://%s)',
+                item.name, item.uuid, item.name,
+            )
+            continue
         entry = next((e for e in client.get_logins(url) if e.uuid == uuid), None)
         if entry is None:
             logger.error('entry %s (%s) not returned by get-logins', item.name, url)
