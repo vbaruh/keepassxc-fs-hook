@@ -20,8 +20,9 @@ when the user unlocks/locks a database the app will act accordingly to its confi
 # Requirements
 
 - KeePassXC >= 2.8.0 with browser integration enabled
-- KeePassXC browser integration setting "Allow limited access to all entries in connected
-  databases" enabled (needed to resolve entry titles via get-database-entries)
+- KeePassXC Settings -> Browser Integration -> "Allow limited access to all entries in
+  connected databases (ignores site access restrictions)" enabled - otherwise
+  get-database-entries fails with error code 19 and no titles can be resolved
 - each configured entry must have a URL set (see Configuration)
 - pair each configured database once with `keepass-fs-hook pair` (approve the association
   in the KeePassXC window while the database is the active tab); pairing keys are stored
