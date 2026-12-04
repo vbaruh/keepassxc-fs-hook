@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from keepassxc_browser_api.config import BrowserConfig
-from keepassxc_browser_api.exceptions import KeePassXCError
+from keepassxc_browser_api.exceptions import KeePassXCError, ProtocolError
 
 from app.config import Config, Database, browser_api_path, databases_path
 from app.files import remove_secret, write_secret
@@ -119,7 +119,17 @@ def extract_database(client: Client, browser_config: BrowserConfig, hashes: dict
     if active_hash != expected_hash:
         logger.debug('%s is unlocked but not the active database, skipping extraction', database.kdbx)
         return
-    entries = client.get_database_entries()
+    try:
+        entries = client.get_database_entries()
+    except ProtocolError as e:
+        if e.error_code == 19:
+            logger.error(
+                'KeePassXC denied get-database-entries (code 19): enable '
+                '"Allow limited access to all entries in connected databases" in '
+                'KeePassXC Settings -> Browser Integration'
+            )
+            return
+        raise
     for item in database.items:
         found = find_entry(entries, entry_title(item.entry))
         if found is None:
@@ -154,7 +164,10 @@ def run(config: Config, config_path: Path) -> None:
     states: dict[Path, bool] = {}
 
     def extract(database: Database) -> None:
-        extract_database(client, browser_config, hashes, database)
+        try:
+            extract_database(client, browser_config, hashes, database)
+        except KeePassXCError as e:
+            logger.error('extraction failed for %s: %s', database.kdbx, e)
 
     reconcile(config, probe, extract, states)
     while True:
