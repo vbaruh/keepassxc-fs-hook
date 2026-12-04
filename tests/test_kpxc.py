@@ -52,7 +52,7 @@ def test_find_entry_by_uuid() -> None:
         {'title': 'c', 'uuid': '3', 'url': ''},
     ]
     assert find_entry_by_uuid(entries, '2') == ('2', 'https://b.example')
-    assert find_entry_by_uuid(entries, '3') is None
+    assert find_entry_by_uuid(entries, '3') == ('3', '')
     assert find_entry_by_uuid(entries, 'missing') is None
 
 

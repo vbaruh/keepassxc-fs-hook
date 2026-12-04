@@ -132,7 +132,7 @@ def extract_database(client: Client, browser_config: BrowserConfig, hashes: dict
     for item in database.items:
         found = find_entry_by_uuid(entries, item.uuid)
         if found is None:
-            logger.error('entry %s (%s) not found or has no URL in %s', item.name, item.uuid, database.kdbx)
+            logger.error('entry %s (%s) not found in %s', item.name, item.uuid, database.kdbx)
             continue
         uuid, url = found
         entry = next((e for e in client.get_logins(url) if e.uuid == uuid), None)

@@ -133,13 +133,10 @@ class Client(BrowserClient):
 
 
 def find_entry_by_uuid(entries: list[dict], uuid: str) -> Optional[tuple[str, str]]:
-    """Find an entry by uuid. Return (uuid, url), or None if not found or the entry has no URL."""
+    """Find an entry by uuid. Return (uuid, url), or None if not found."""
     for entry in entries:
         if entry.get('uuid') == uuid:
-            url = entry.get('url', '')
-            if not url:
-                return None
-            return uuid, url
+            return uuid, entry.get('url', '')
     return None
 
 
