@@ -135,6 +135,7 @@ systemctl --user enable --now keepass-fs-hook
 
 - extracted files are written atomically with 0600 permissions
 - on service start, stale files left over from a previous unclean shutdown are removed
+- when the service is stopped (SIGTERM or Ctrl-C), all extracted files are removed
 - when the database of an item gets locked, only that item's target file is removed
 - the service regularly polls the lock state of each configured database instead of
   relying only on the unix socket broadcasts; if a database is locked (or its state

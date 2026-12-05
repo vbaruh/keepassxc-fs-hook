@@ -1,12 +1,16 @@
 """Tests for app.service."""
 import logging
+import os
+import signal
+import threading
+import time
 from pathlib import Path
 
 import pytest
 from keepassxc_browser_api.config import BrowserConfig
 
 from app.config import Config, Database, Item
-from app.service import extract_database, reconcile
+from app.service import extract_database, reconcile, run
 
 
 def make_config(tmp_path: Path) -> Config:
@@ -72,3 +76,18 @@ def test_extract_database_warns_clearly_when_entry_has_no_url(tmp_path: Path, ca
     assert 'u1' in caplog.text
     assert 'no URL' in caplog.text
     assert 'get-logins' in caplog.text
+
+
+def test_run_removes_all_extracted_files_on_sigterm(tmp_path: Path) -> None:
+    target = tmp_path / 'out'
+    target.write_text('secret')
+    config = make_config(tmp_path)
+
+    def stop_service() -> None:
+        time.sleep(0.5)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    threading.Thread(target=stop_service, daemon=True).start()
+    with pytest.raises(SystemExit):
+        run(config, tmp_path / 'config.toml')
+    assert not target.exists()

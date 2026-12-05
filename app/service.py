@@ -2,9 +2,11 @@
 import json
 import logging
 import queue
+import signal
 import socket
 import threading
 from pathlib import Path
+from types import FrameType
 from typing import Callable, Optional
 
 from keepassxc_browser_api.config import BrowserConfig
@@ -155,12 +157,21 @@ def extract_database(client: Client, browser_config: BrowserConfig, hashes: dict
         logger.info('extracted %s -> %s', item.name, item.target)
 
 
-def run(config: Config, config_path: Path) -> None:
-    """Run the service loop forever."""
-    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+def remove_all_extracted(config: Config) -> None:
+    """Remove the target file of every configured item."""
     for database in config.databases:
         for item in database.items:
             remove_secret(item.target)
+
+
+def _exit_on_sigterm(signum: int, frame: Optional[FrameType]) -> None:
+    raise SystemExit(0)
+
+
+def run(config: Config, config_path: Path) -> None:
+    """Run the service loop until stopped; remove all extracted files on shutdown."""
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+    remove_all_extracted(config)
     browser_config = BrowserConfig.load(browser_api_path(config_path))
     hashes = load_hashes(databases_path(config_path))
     client = Client(browser_config)
@@ -176,11 +187,18 @@ def run(config: Config, config_path: Path) -> None:
         except KeePassXCError as e:
             logger.error('extraction failed for %s: %s', database.kdbx, e)
 
-    reconcile(config, probe, extract, states)
-    while True:
-        try:
-            event = events.get(timeout=POLL_INTERVAL_SECONDS)
-            logger.debug('broadcast: %s', event)
-        except queue.Empty:
-            pass
+    previous_sigterm_handler = signal.signal(signal.SIGTERM, _exit_on_sigterm)
+    try:
         reconcile(config, probe, extract, states)
+        while True:
+            try:
+                event = events.get(timeout=POLL_INTERVAL_SECONDS)
+                logger.debug('broadcast: %s', event)
+            except queue.Empty:
+                pass
+            reconcile(config, probe, extract, states)
+    finally:
+        signal.signal(signal.SIGTERM, previous_sigterm_handler)
+        listener.stop()
+        remove_all_extracted(config)
+        logger.info('service stopped - removed all extracted files')
