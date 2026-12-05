@@ -158,10 +158,12 @@ def extract_database(client: Client, browser_config: BrowserConfig, hashes: dict
 
 
 def remove_all_extracted(config: Config) -> None:
-    """Remove the target file of every configured item."""
+    """Remove the target file of every configured item, logging each removal."""
     for database in config.databases:
         for item in database.items:
-            remove_secret(item.target)
+            if item.target.exists():
+                remove_secret(item.target)
+                logger.info('removed %s', item.target)
 
 
 def _exit_on_sigterm(signum: int, frame: Optional[FrameType]) -> None:

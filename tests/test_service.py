@@ -10,7 +10,7 @@ import pytest
 from keepassxc_browser_api.config import BrowserConfig
 
 from app.config import Config, Database, Item
-from app.service import extract_database, reconcile, run
+from app.service import extract_database, reconcile, remove_all_extracted, run
 
 
 def make_config(tmp_path: Path) -> Config:
@@ -91,3 +91,26 @@ def test_run_removes_all_extracted_files_on_sigterm(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         run(config, tmp_path / 'config.toml')
     assert not target.exists()
+
+
+def test_remove_all_extracted_logs_each_removed_file(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    existing = tmp_path / 'existing'
+    existing.write_text('x')
+    missing = tmp_path / 'missing'
+    config = Config(
+        databases=[
+            Database(
+                name='db',
+                kdbx=Path('/db.kdbx'),
+                items=[
+                    Item(name='a', uuid='u1', field='password', target=existing),
+                    Item(name='b', uuid='u2', field='password', target=missing),
+                ],
+            )
+        ]
+    )
+    with caplog.at_level(logging.INFO, logger='app.service'):
+        remove_all_extracted(config)
+    assert not existing.exists()
+    assert f'removed {existing}' in caplog.text
+    assert str(missing) not in caplog.text
