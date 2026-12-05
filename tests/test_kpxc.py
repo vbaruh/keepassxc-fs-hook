@@ -4,18 +4,12 @@ from pathlib import Path
 from keepassxc_browser_api.config import Association, BrowserConfig
 from keepassxc_browser_api.models import Entry
 
-from keepassxc_browser_api.models import Group
-
 from app.kpxc import (
-    EntryInfo,
     association_for,
     association_id,
     extract_field,
-    field_names,
     find_entry_by_uuid,
-    group_paths,
     hash_for,
-    list_entries,
     load_hashes,
     save_hashes,
 )
@@ -69,45 +63,3 @@ def test_extract_field() -> None:
     assert extract_field(entry, 'KPH: kubeconfig') == 'kube'
     assert extract_field(entry, 'missing') is None
 
-
-def test_group_paths_excludes_root() -> None:
-    groups = [
-        Group(
-            uuid='root',
-            name='mydb',
-            children=[
-                Group(uuid='g1', name='Work', children=[Group(uuid='g2', name='VPN')]),
-                Group(uuid='g3', name='Home'),
-            ],
-        )
-    ]
-    assert group_paths(groups) == {'g1': 'Work', 'g2': 'Work/VPN', 'g3': 'Home'}
-
-
-def test_field_names() -> None:
-    entry = Entry(
-        uuid='1',
-        name='n',
-        login='l',
-        password='pw',
-        string_fields=[{'KPH: Notes': 'note'}, {'KPH: kubeconfig': 'kube'}],
-    )
-    assert field_names(entry) == ['password', 'KPH: Notes', 'KPH: kubeconfig']
-
-
-class FakeClient:
-    def get_database_groups(self) -> list[Group]:
-        return [Group(uuid='root', name='mydb', children=[Group(uuid='g1', name='Work', children=[Group(uuid='g2', name='VPN')])])]
-
-    def get_database_entries(self) -> list[dict]:
-        return [
-            {'title': 'prod', 'uuid': 'u1', 'url': 'https://x.example'},
-            {'title': 'no-url-entry', 'uuid': 'u2', 'url': ''},
-        ]
-
-    def get_logins(self, url: str) -> list[Entry]:
-        return [Entry(uuid='u1', name='prod', login='l', password='p', group='VPN', group_uuid='g2')]
-
-
-def test_list_entries_builds_full_paths_and_skips_url_less() -> None:
-    assert list_entries(FakeClient()) == [EntryInfo(path='Work/VPN/prod', uuid='u1', url='https://x.example')]

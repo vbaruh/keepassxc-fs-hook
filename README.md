@@ -23,11 +23,6 @@ All commands accept `--config <path>` (default: `$XDG_CONFIG_HOME/keepass-fs-hoo
 
 - `keepass-fs-hook run` - run the service loop (used by the systemd unit)
 - `keepass-fs-hook pair` - pair all configured databases with KeePassXC
-- `keepass-fs-hook list-items <name>` - if the database is unlocked and the active tab in
-  KeePassXC, print all its entries as `group/sub-group/item-name` (entries without a URL
-  are skipped - the protocol cannot read them)
-- `keepass-fs-hook list-item-entries <name> <item-path>` - print the available field names
-  of one entry (`password` plus attribute keys) - names only, no contents
 
 
 # Requirements
@@ -35,7 +30,7 @@ All commands accept `--config <path>` (default: `$XDG_CONFIG_HOME/keepass-fs-hoo
 - KeePassXC >= 2.8.0 with browser integration enabled
 - KeePassXC Settings -> Browser Integration -> "Allow limited access to all entries in
   connected databases (ignores site access restrictions)" enabled - otherwise
-  get-database-entries fails with error code 19 and no titles can be resolved
+  get-database-entries fails with error code 19 and no entries can be resolved
 - KeePassXC Settings -> Browser Integration -> "Return advanced string fields which start
   with 'KPH: '" enabled, and additional attributes named with the `KPH: ` prefix (note the
   space after the colon), e.g. `KPH: kubeconfig`. Only then are they returned by
@@ -56,7 +51,7 @@ the same kdbx path for every item.
 
 Each database is described as:
 
-- name of the database (unique; used by the CLI commands to reference the database)
+- name of the database (unique)
 - path to the kdbx file
 
 Each item of a database is described as:
