@@ -1,6 +1,6 @@
 # Intro
 
-keepass-fs-hook is an application which
+keepassxc-fs-hook is an application which
 extracts secrets on the filesystem after KeePassXC unlocks a kdbx file
 and removes the extracted files when the kdbx file is locked.
 
@@ -10,7 +10,7 @@ on the file system only while the kdbx file is unlocked.
 
 # How it works
 
-keepass-fs-hook is a python application using the [keepassxc-browser-api](https://github.com/mietzen/keepassxc-browser-api)
+keepassxc-fs-hook is a python application using the [keepassxc-browser-api](https://github.com/mietzen/keepassxc-browser-api)
 (KeePassXC browser protocol over a unix socket) for interacting with the paired kdbx databases.
 
 The application can be started as a linux systemd service in the user space. This way
@@ -19,10 +19,10 @@ when the user unlocks/locks a database the app will act accordingly to its confi
 
 # CLI commands
 
-All commands accept `--config <path>` (default: `$XDG_CONFIG_HOME/keepass-fs-hook/config.toml`).
+All commands accept `--config <path>` (default: `$XDG_CONFIG_HOME/keepassxc-fs-hook/config.toml`).
 
-- `keepass-fs-hook run` - run the service loop (used by the systemd unit)
-- `keepass-fs-hook pair` - pair all configured databases with KeePassXC
+- `keepassxc-fs-hook run` - run the service loop (used by the systemd unit)
+- `keepassxc-fs-hook pair` - pair all configured databases with KeePassXC
 
 
 # Requirements
@@ -37,15 +37,15 @@ All commands accept `--config <path>` (default: `$XDG_CONFIG_HOME/keepass-fs-hoo
   get-logins in `stringFields` and usable as `field`. To extract the Notes field, create
   an attribute literally named `KPH: Notes` and use that as `field`.
 - each configured entry must have a URL set (see Configuration)
-- pair each configured database once with `keepass-fs-hook pair` (approve the association
+- pair each configured database once with `keepassxc-fs-hook pair` (approve the association
   in the KeePassXC window while the database is the active tab); pairing keys are stored
   as `browser-api.json` and the kdbx -> hash mapping as `databases.json` in the
-  keepass-fs-hook config directory
+  keepassxc-fs-hook config directory
 
 
 # Configuration
 
-The configuration of keepass-fs-hook is a list of databases (TOML), each with its own
+The configuration of keepassxc-fs-hook is a list of databases (TOML), each with its own
 list of items to extract. Grouping the items under a `[[database]]` avoids repeating
 the same kdbx path for every item.
 
@@ -92,10 +92,10 @@ kdbx = "/home/user/personal.kdbx"
 ```
 
 Note: the KeePassXC browser protocol cannot fetch binary attachments of an entry,
-only its text fields. Therefore keepass-fs-hook extracts entry fields only.
+only its text fields. Therefore keepassxc-fs-hook extracts entry fields only.
 
 Items are matched by entry uuid, so titles and group paths do not need to be unique.
-The entry must still have a URL set - a dummy URL like `keepass-fs-hook://prod-kubeconfig`
+The entry must still have a URL set - a dummy URL like `keepassxc-fs-hook://prod-kubeconfig`
 is fine - because the browser protocol reads entry fields via get-logins, which matches
 entries by URL.
 
@@ -104,7 +104,7 @@ entries by URL.
 
 KeePassXC broadcasts `database-locked` / `database-unlocked` messages to all connected
 clients whenever any open database changes state. The broadcast does not identify which
-database changed, so keepass-fs-hook resolves the state of each configured database itself
+database changed, so keepassxc-fs-hook resolves the state of each configured database itself
 via `test-associate` with that database's association key: success means unlocked,
 failure means locked or closed. The broadcasts are used as triggers, a slow poll is the
 backstop.
@@ -114,8 +114,8 @@ removes the target files of the items belonging to that database.
 
 Each database is paired once (the association is approved in the KeePassXC GUI);
 the pairing keys are stored as `browser-api.json` and the kdbx path -> database hash
-mapping as `databases.json`, both in the keepass-fs-hook config directory next to
-`config.toml` (e.g. `~/.config/keepass-fs-hook/`, 0600 permissions). The mapping is
+mapping as `databases.json`, both in the keepassxc-fs-hook config directory next to
+`config.toml` (e.g. `~/.config/keepassxc-fs-hook/`, 0600 permissions). The mapping is
 keyed by database hash, so editing the association id in the KeePassXC dialog does
 not break it.
 
@@ -125,9 +125,9 @@ not break it.
 ```sh
 uv tool install .
 mkdir -p ~/.config/systemd/user
-cp systemd/keepass-fs-hook.service ~/.config/systemd/user/
+cp systemd/keepassxc-fs-hook.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now keepass-fs-hook
+systemctl --user enable --now keepassxc-fs-hook
 ```
 
 

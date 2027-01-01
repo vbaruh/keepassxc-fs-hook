@@ -14,7 +14,7 @@ from keepassxc_browser_api.config import Association, BrowserConfig
 from keepassxc_browser_api.exceptions import KeePassXCError
 from keepassxc_browser_api.models import Entry
 
-ASSOCIATION_ID_PREFIX = 'keepass-fs-hook:'
+ASSOCIATION_ID_PREFIX = 'keepassxc-fs-hook:'
 
 
 def socket_path() -> str:
@@ -33,7 +33,7 @@ def socket_path() -> str:
 
 
 def association_id(kdbx: Path) -> str:
-    """Return the association id keepass-fs-hook uses for a kdbx file."""
+    """Return the association id keepassxc-fs-hook uses for a kdbx file."""
     return ASSOCIATION_ID_PREFIX + str(kdbx.resolve())
 
 
@@ -68,13 +68,13 @@ def association_for(browser_config: BrowserConfig, hashes: dict[str, str], kdbx:
 
 
 class Client(BrowserClient):
-    """BrowserClient with the extra protocol actions keepass-fs-hook needs."""
+    """BrowserClient with the extra protocol actions keepassxc-fs-hook needs."""
 
     def pair_database(self, kdbx: Path, timeout: float = 120.0) -> str:
         """Associate with the active database (which must be kdbx) and return its database hash.
 
         The user must approve the association in the KeePassXC window. The
-        proposed id is 'keepass-fs-hook:<path>', but the id may be edited in the
+        proposed id is 'keepassxc-fs-hook:<path>', but the id may be edited in the
         KeePassXC dialog - the returned hash is what matters, not the id.
         """
         self._ensure_keys()

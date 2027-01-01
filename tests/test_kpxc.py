@@ -16,7 +16,7 @@ from app.kpxc import (
 
 
 def test_association_id_uses_resolved_path() -> None:
-    assert association_id(Path('/tmp/x.kdbx')) == 'keepass-fs-hook:/tmp/x.kdbx'
+    assert association_id(Path('/tmp/x.kdbx')) == 'keepassxc-fs-hook:/tmp/x.kdbx'
 
 
 def test_association_for_and_hash_for_use_hash_mapping() -> None:

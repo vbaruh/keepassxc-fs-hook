@@ -83,14 +83,14 @@ def test_load_config_duplicate_name(tmp_path: Path) -> None:
 
 def test_default_config_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path))
-    assert default_config_path() == tmp_path / 'keepass-fs-hook' / 'config.toml'
+    assert default_config_path() == tmp_path / 'keepassxc-fs-hook' / 'config.toml'
 
 
 def test_browser_api_path_lives_next_to_config(tmp_path: Path) -> None:
-    config_path = tmp_path / 'keepass-fs-hook' / 'config.toml'
-    assert browser_api_path(config_path) == tmp_path / 'keepass-fs-hook' / 'browser-api.json'
+    config_path = tmp_path / 'keepassxc-fs-hook' / 'config.toml'
+    assert browser_api_path(config_path) == tmp_path / 'keepassxc-fs-hook' / 'browser-api.json'
 
 
 def test_databases_path_lives_next_to_config(tmp_path: Path) -> None:
-    config_path = tmp_path / 'keepass-fs-hook' / 'config.toml'
-    assert databases_path(config_path) == tmp_path / 'keepass-fs-hook' / 'databases.json'
+    config_path = tmp_path / 'keepassxc-fs-hook' / 'config.toml'
+    assert databases_path(config_path) == tmp_path / 'keepassxc-fs-hook' / 'databases.json'

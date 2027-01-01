@@ -1,0 +1,12 @@
+[Unit]
+Description=keepassxc-fs-hook - extract secrets while KeePassXC databases are unlocked
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/keepassxc-fs-hook run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

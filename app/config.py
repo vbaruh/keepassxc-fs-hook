@@ -26,9 +26,9 @@ class Config:
 
 
 def default_config_path() -> Path:
-    """Return $XDG_CONFIG_HOME/keepass-fs-hook/config.toml."""
+    """Return $XDG_CONFIG_HOME/keepassxc-fs-hook/config.toml."""
     xdg_config_home = os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config'))
-    return Path(xdg_config_home) / 'keepass-fs-hook' / 'config.toml'
+    return Path(xdg_config_home) / 'keepassxc-fs-hook' / 'config.toml'
 
 
 def browser_api_path(config_path: Path) -> Path:

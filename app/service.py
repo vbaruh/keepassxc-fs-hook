@@ -99,7 +99,7 @@ def make_probe(client: Client, browser_config: BrowserConfig, hashes: dict[str, 
     def is_unlocked(kdbx: Path) -> bool:
         association = association_for(browser_config, hashes, kdbx)
         if association is None:
-            logger.warning('no association for %s - run: keepass-fs-hook pair', kdbx)
+            logger.warning('no association for %s - run: keepassxc-fs-hook pair', kdbx)
             return False
         client.disconnect()
         try:
@@ -141,7 +141,7 @@ def extract_database(client: Client, browser_config: BrowserConfig, hashes: dict
             logger.warning(
                 'item %s with UUID %s has no URL - the browser protocol can only read entries '
                 'matched by URL (get-logins), so this item cannot be extracted; set any URL on '
-                'the entry in KeePassXC (e.g. keepass-fs-hook://%s)',
+                'the entry in KeePassXC (e.g. keepassxc-fs-hook://%s)',
                 item.name, item.uuid, item.name,
             )
             continue

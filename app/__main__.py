@@ -1,4 +1,4 @@
-"""Command line entry point of keepass-fs-hook."""
+"""Command line entry point of keepassxc-fs-hook."""
 import argparse
 from pathlib import Path
 
@@ -40,7 +40,7 @@ def pair(config: Config, config_path: Path) -> None:
 def main() -> None:
     """Parse arguments, load the config and run the requested command."""
     parser = argparse.ArgumentParser(
-        prog='keepass-fs-hook',
+        prog='keepassxc-fs-hook',
         description='Extract secrets on the filesystem while a KeePassXC database is unlocked.',
     )
     parser.add_argument(

@@ -1,1 +1,1 @@
-"""keepass-fs-hook application package."""
+"""keepassxc-fs-hook application package."""
